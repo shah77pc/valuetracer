@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+*.pyz
+.venv/
+.ruff_cache/
+.pytest_cache/
+demo-output/
+value-trace/

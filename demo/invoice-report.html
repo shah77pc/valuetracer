@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>ValueTracer</title>
+<style>
+:root{--bg:#f5f6f9;--paper:#fff;--fg:#17213a;--soft:#5c687e;--line:#dce1ea;--muted:#ebeff5;--brand:#4837ad;--tint:#efecff;--green:#08735b;--teal:#e4f7f2;--gold:#95530a;--cream:#fff1da;--mono:ui-monospace,Consolas,"SFMono-Regular",monospace}
+@media(prefers-color-scheme:dark){:root{--bg:#11151d;--paper:#191e2c;--fg:#e5e9f3;--soft:#a6b0c4;--line:#353d4d;--muted:#252d3d;--brand:#bfb4ff;--tint:#30294f;--green:#67d7b7;--teal:#173f3c;--gold:#f5bb69;--cream:#43321d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{color:inherit;background:var(--paper);font:inherit;border:1px solid var(--line);border-radius:7px;padding:7px 11px;min-width:0}
+button,select{cursor:pointer}button:hover,select:hover{border-color:var(--brand);color:var(--brand)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--brand);outline-offset:1px}
+h1,h2,h3,p{margin:0}button:disabled{opacity:.4;cursor:auto}
+a{color:var(--brand)}header{background:var(--paper);border-bottom:1px solid var(--line)}
+.wrap{max-width:1530px;margin:auto;padding:0 32px}
+header>.wrap,.row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header>.wrap{min-height:64px}header svg{display:block}.logo{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;letter-spacing:-.5px}
+#file{font:13px var(--mono);color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav{display:flex;gap:6px;flex-wrap:wrap}nav button{border-color:transparent;font-weight:600;color:var(--soft)}
+nav button[aria-pressed=true],.on{background:var(--tint);color:var(--brand);border-color:transparent}
+.top{margin:24px 0 18px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:21px 24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(205px,auto);gap:20px}
+.kicker{letter-spacing:1.1px;font-size:11px;text-transform:uppercase;font-weight:700;color:var(--soft)}
+#root{font:600 clamp(20px,3.1vw,38px)/1.25 var(--mono);letter-spacing:-.8px;overflow-wrap:anywhere;margin:6px 0 6px;max-height:140px;overflow:auto}
+.sub{font-size:13px;color:var(--soft)}.switch{align-self:center;max-width:380px}
+.switch select{margin-top:6px;width:100%;text-overflow:ellipsis}.switch label{display:block}.note{border-radius:8px;background:var(--cream);color:var(--gold);padding:9px 12px;margin-bottom:14px;overflow-wrap:anywhere}
+.shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,30%);align-items:start;gap:18px;padding-bottom:24px}
+.panel{border:1px solid var(--line);border-radius:13px;background:var(--paper);min-width:0}
+.tools{padding:15px 17px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.tools input{flex:1;min-width:130px;max-width:460px}.tools button,.tools select{font-size:13px}.grow{flex:1}
+#tree{padding:10px 14px 18px;overflow:auto;max-height:calc(100vh - 355px);min-height:375px}
+.nrow{display:flex;align-items:stretch;gap:4px;margin:4px 0;min-width:410px;border:1px solid transparent;border-radius:8px;position:relative}
+.nrow.selected{border-color:var(--brand);background:var(--tint)}
+.nrow:hover{background:var(--bg)}.nrow.selected:hover{background:var(--tint)}
+.nrow button{border:0;background:transparent;border-radius:7px;text-align:left}
+.nrow .exp{width:28px;padding:0;text-align:center;color:var(--soft);flex-shrink:0;font-size:18px}
+.nrow .node{min-width:0;flex:1;padding:8px 9px 8px 0;}
+.headline{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.expr{color:var(--fg);font:600 13.5px/1.45 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.value{font:600 14px/1.4 var(--mono);color:var(--brand);text-align:right;max-width:52%;overflow-wrap:anywhere}
+.kind,.edge{font:600 11px/1.3 "Segoe UI",system-ui,sans-serif;display:inline-block;color:var(--soft);padding:2px 6px;background:var(--muted);border-radius:4px}
+.edge{background:none;font-weight:500;padding:2px 0}.literal,.input{background:var(--teal);color:var(--green)}.library,.limit,.external{background:var(--cream);color:var(--gold)}
+.output,.calculation,.update{background:var(--tint);color:var(--brand)}.detail{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:5px}
+.detail .sub{font-size:12px}.num{font:12.5px/1.4 var(--mono);color:var(--soft);overflow-wrap:anywhere;margin:4px 0}
+.children{margin-left:17px;border-left:1px solid var(--line);padding-left:6px}
+#inspector{padding:20px;overflow:auto;max-height:calc(100vh - 290px);min-height:350px;position:sticky;top:12px}
+#inspector h2{font-size:18px;font-weight:600;overflow-wrap:anywhere}
+#inspector h3{font-size:12px;font-weight:600;color:var(--soft);margin-top:18px;margin-bottom:6px}
+#inspector .exact{font:600 22px/1.4 var(--mono);color:var(--brand);overflow-wrap:anywhere;margin:12px 0}
+pre{font:13px/1.6 var(--mono);margin:0;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+#inspector .sub{margin-top:8px;overflow-wrap:anywhere}
+.inputrow{border-radius:0;width:100%;display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;padding:9px 0;border:0;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere}.inputrow b{font:13px var(--mono);text-align:right;max-width:68%;color:var(--brand)}
+.tablepanel{padding-bottom:4px;margin-bottom:22px}.scroll{overflow:auto;max-height:calc(100vh - 335px);min-height:340px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}td,th{padding:11px 15px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:var(--bg);z-index:1;font-weight:600;color:var(--soft)}td code{font:13px var(--mono);overflow-wrap:anywhere}td:last-child{overflow-wrap:anywhere;max-width:560px}
+.tag{border-radius:5px;font-weight:600;font-size:12px;color:var(--green);background:var(--teal);padding:3px 8px;white-space:nowrap}.amber{background:var(--cream);color:var(--gold)}
+footer{display:flex;gap:18px;flex-wrap:wrap;color:var(--soft);font-size:12px;padding:0 3px 20px}.small{font-size:12px}.quiet{font-size:13px;color:var(--soft);padding:16px}
+[hidden]{display:none!important}
+@media(max-width:900px){.wrap{padding:0 15px}.shell{grid-template-columns:1fr}header>.wrap{flex-wrap:wrap;gap:6px;padding-top:10px;padding-bottom:10px}#file{display:none}.top{margin:14px 0;grid-template-columns:1fr;gap:12px;padding:16px}.switch{max-width:100%}#tree{max-height:58vh;min-height:220px;padding:6px}#inspector{max-height:none}.nrow{min-width:270px}.headline{flex-wrap:wrap;gap:3px}.value{max-width:100%}.children{margin-left:8px;padding-left:3px}.tools{padding:10px}.tools input{max-width:100%}.nrow .exp{width:23px}.tools .grow{display:none}nav button{font-size:13px;padding:6px 9px}}
+@media print{html,body{background:white}header,.tools,.switch,footer{display:none}.shell{display:block}#tree,#inspector{overflow:visible;max-height:none}#inspector{position:static}}
+
+.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.primary{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:#5140bc;border-color:#5140bc;color:white;font-weight:600;white-space:nowrap;padding:9px 15px}
+.primary:hover{color:#fff;border-color:#38279b;background:#38279b}
+#historyBox{margin-top:12px}#inspector .actions{margin:14px 0 5px}
+#inspector .actions button{font-size:13px;padding:6px 11px}
+#copyNotice{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:10;padding:11px 17px;border-radius:8px;color:var(--paper);background:var(--fg);box-shadow:0 4px 24px #17213a20;font-weight:600;max-width:92vw}
+#copyManual{max-width:min(720px,92vw);padding:20px;box-shadow:0 5px 80px #17213a30}
+#copyManual::backdrop{background:#17213a66}
+#copyText{width:min(630px,76vw);display:block;min-height:33vh;margin:14px 0;font:13px/1.5 var(--mono);background:var(--bg);border:1px solid var(--line);color:inherit;border-radius:7px;padding:10px}
+#equation{grid-column:1/-1;white-space:pre;overflow-x:auto;font-size:14px;padding:13px;background:var(--bg);font-family:var(--mono);min-width:0;border-radius:8px;line-height:1.6;user-select:all;margin:0}
+</style></head><body>
+<header><div class="wrap"><div class="logo">
+<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#5340ba"/><path d="M9 23V9M9 14h8l6 7M17 14l5-5" stroke="#fff" stroke-width="1.8" fill="none"/><g fill="#fff"><circle cx="9" cy="9" r="2.6"/><circle cx="9" cy="23" r="2.6"/><circle cx="22" cy="9" r="2.6"/><circle cx="23" cy="21" r="2.6"/></g></svg>
+ValueTracer</div><span id="file"></span><nav aria-label="Report sections"><button data-page="tree" aria-pressed="true">Trace</button><button data-page="inputs">Inputs</button><button data-page="modules">Libraries</button></nav></div></header>
+<main class="wrap">
+<section class="top"><div><div class="kicker" id="sink"></div><h1 id="root"></h1><div class="sub" id="stats"></div></div>
+<div class="switch"><div class="actions"><button id="copyEquations" class="primary" title="Copy this result as one equation on one line">Copy equation</button><button id="copyTrace" style="display:inline-flex;align-items:center;gap:7px" title="Copy all calculations for this output, including collapsed steps">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h1"/></svg> Copy trace</button></div>
+<div id="historyBox"><label for="history" class="kicker">Observed outputs</label><select id="history"></select></div></div><pre id="equation" aria-label="One-line equation" tabindex="0"></pre></section>
+<div id="warnings" role="status"></div>
+<section id="explorer" class="shell">
+<div class="panel"><div class="tools">
+<input id="search" type="search" aria-label="Search the current trace" placeholder="Find a value, name or source line">
+<select id="layout" aria-label="Trace detail"><option value="math">Equations</option><option value="all">All steps</option></select>
+<span class="grow"></span><button id="less" title="Collapse one level">− Depth</button><button id="more" title="Reveal one more level">+ Depth</button><button id="reset">Reset</button></div>
+<div id="tree" aria-label="Output dependencies"></div></div>
+<aside class="panel" id="inspector" aria-label="Selected calculation"></aside>
+</section>
+<section id="modulePanel" hidden class="panel tablepanel"><div class="tools"><input type="search" id="moduleSearch" aria-label="Find modules" placeholder="Filter libraries or files"><span class="sub" id="modCount"></span></div>
+<div class="scroll"><table><thead><tr><th>Module</th><th>Visibility</th><th>Imported by</th><th>Location</th></tr></thead><tbody id="modules"></tbody></table></div></section>
+<footer><span id="python"></span><span id="coverage"></span><span>Offline report</span><a href="trace.txt">Text trace</a><a href="trace.json">JSON data</a></footer>
+</main>
+<div role="status" id="copyNotice" aria-live="polite" hidden></div>
+<dialog class="panel" id="copyManual"><h2>Copy selected text</h2><p>The browser blocked clipboard access. Press Ctrl+C or Command+C to copy.</p><textarea readonly id="copyText" aria-label="Selected trace text"></textarea><button id="copyClose">Close</button></dialog>
+<script id="data" type="application/json">{"schema":"value-trace/1","script":"examples/invoice.py","base":"examples","python":"3.15.2","root":67,"automatic":"stdout","roots":[67],"nodes":{"67":{"id":67,"kind":"output","label":"Standard output","value":"Invoice total 68.04","parents":[["printed 0",66]],"scope":"\u003cmodule\u003e","depth":0,"file":"invoice.py","line":11,"col":1,"expr":"print(f\"Invoice total {total:.2f}\")"},"66":{"id":66,"kind":"format","label":"f\"Invoice total {total:.2f}\"","value":"'Invoice total 68.04'","parents":[["formatted",62]],"scope":"\u003cmodule\u003e","depth":1,"file":"invoice.py","line":11,"col":7,"expr":"f\"Invoice total {total:.2f}\""},"62":{"id":62,"kind":"assignment","label":"total","value":"68.04","parents":[["value",61]],"scope":"\u003cmodule\u003e","depth":2,"file":"invoice.py","line":9,"col":1,"expr":"total = subtotal * (1 + tax)"},"61":{"id":61,"kind":"calculation","label":"subtotal * (1 + tax)","value":"68.04","parents":[["left",56],["right",60]],"scope":"\u003cmodule\u003e","formula":"63.0 * 1.08","depth":3,"file":"invoice.py","line":9,"col":9,"expr":"subtotal * (1 + tax)"},"56":{"id":56,"kind":"assignment","label":"subtotal","value":"63.0","parents":[["value",55]],"scope":"\u003cmodule\u003e","depth":4,"file":"invoice.py","line":7,"col":1,"expr":"subtotal = fsum(after_discount(price, quantity) for price in prices)"},"60":{"id":60,"kind":"calculation","label":"1 + tax","value":"1.08","parents":[["left",59],["right",58]],"scope":"\u003cmodule\u003e","formula":"1 + 0.08","depth":4,"file":"invoice.py","line":9,"col":21,"expr":"1 + tax"},"55":{"id":55,"kind":"library","label":"fsum()","value":"63.0","parents":[["0",34],["1",44],["2",54]],"scope":"\u003cmodule\u003e","formula":"21.0 + 31.5 + 10.5","note":"Call boundary in math","depth":5,"file":"invoice.py","line":7,"col":12,"expr":"fsum(after_discount(price, quantity) for price in prices)"},"59":{"id":59,"kind":"literal","label":"1","value":"1","parents":[],"scope":"\u003cmodule\u003e","depth":5,"file":"invoice.py","line":9,"col":21,"expr":"1"},"58":{"id":58,"kind":"assignment","label":"tax","value":"0.08","parents":[["value",57]],"scope":"\u003cmodule\u003e","depth":5,"file":"invoice.py","line":8,"col":1,"expr":"tax = 0.08"},"34":{"id":34,"kind":"call","label":"after_discount()","value":"21.0","parents":[["returned",33]],"scope":"\u003cmodule\u003e","depth":6,"file":"invoice.py","line":7,"col":17,"expr":"after_discount(price, quantity)"},"44":{"id":44,"kind":"call","label":"after_discount()","value":"31.5","parents":[["returned",43]],"scope":"\u003cmodule\u003e","depth":6,"file":"invoice.py","line":7,"col":17,"expr":"after_discount(price, quantity)"},"54":{"id":54,"kind":"call","label":"after_discount()","value":"10.5","parents":[["returned",53]],"scope":"\u003cmodule\u003e","depth":6,"file":"invoice.py","line":7,"col":17,"expr":"after_discount(price, quantity)"},"57":{"id":57,"kind":"literal","label":"0.08","value":"0.08","parents":[],"scope":"\u003cmodule\u003e","depth":6,"file":"invoice.py","line":8,"col":7,"expr":"0.08"},"33":{"id":33,"kind":"return","label":"return after_discount","value":"21.0","parents":[["value",32]],"scope":"after_discount","depth":7,"file":"rates.py","line":6,"col":5,"expr":"return gross * (1 - DISCOUNT)"},"43":{"id":43,"kind":"return","label":"return after_discount","value":"31.5","parents":[["value",42]],"scope":"after_discount","depth":7,"file":"rates.py","line":6,"col":5,"expr":"return gross * (1 - DISCOUNT)"},"53":{"id":53,"kind":"return","label":"return after_discount","value":"10.5","parents":[["value",52]],"scope":"after_discount","depth":7,"file":"rates.py","line":6,"col":5,"expr":"return gross * (1 - DISCOUNT)"},"32":{"id":32,"kind":"calculation","label":"gross * (1 - DISCOUNT)","value":"21.0","parents":[["left",29],["right",31]],"scope":"after_discount","formula":"24 * 0.875","depth":8,"file":"rates.py","line":6,"col":12,"expr":"gross * (1 - DISCOUNT)"},"42":{"id":42,"kind":"calculation","label":"gross * (1 - DISCOUNT)","value":"31.5","parents":[["left",39],["right",41]],"scope":"after_discount","formula":"36 * 0.875","depth":8,"file":"rates.py","line":6,"col":12,"expr":"gross * (1 - DISCOUNT)"},"52":{"id":52,"kind":"calculation","label":"gross * (1 - DISCOUNT)","value":"10.5","parents":[["left",49],["right",51]],"scope":"after_discount","formula":"12 * 0.875","depth":8,"file":"rates.py","line":6,"col":12,"expr":"gross * (1 - DISCOUNT)"},"29":{"id":29,"kind":"assignment","label":"gross","value":"24","parents":[["value",28]],"scope":"after_discount","depth":9,"file":"rates.py","line":5,"col":5,"expr":"gross = price * quantity"},"31":{"id":31,"kind":"calculation","label":"1 - DISCOUNT","value":"0.875","parents":[["left",30],["right",2]],"scope":"after_discount","formula":"1 - 0.125","depth":9,"file":"rates.py","line":6,"col":21,"expr":"1 - DISCOUNT"},"39":{"id":39,"kind":"assignment","label":"gross","value":"36","parents":[["value",38]],"scope":"after_discount","depth":9,"file":"rates.py","line":5,"col":5,"expr":"gross = price * quantity"},"41":{"id":41,"kind":"calculation","label":"1 - DISCOUNT","value":"0.875","parents":[["left",40],["right",2]],"scope":"after_discount","formula":"1 - 0.125","depth":9,"file":"rates.py","line":6,"col":21,"expr":"1 - DISCOUNT"},"49":{"id":49,"kind":"assignment","label":"gross","value":"12","parents":[["value",48]],"scope":"after_discount","depth":9,"file":"rates.py","line":5,"col":5,"expr":"gross = price * quantity"},"51":{"id":51,"kind":"calculation","label":"1 - DISCOUNT","value":"0.875","parents":[["left",50],["right",2]],"scope":"after_discount","formula":"1 - 0.125","depth":9,"file":"rates.py","line":6,"col":21,"expr":"1 - DISCOUNT"},"28":{"id":28,"kind":"calculation","label":"price * quantity","value":"24","parents":[["left",26],["right",27]],"scope":"after_discount","formula":"12 * 2","depth":10,"file":"rates.py","line":5,"col":13,"expr":"price * quantity"},"30":{"id":30,"kind":"literal","label":"1","value":"1","parents":[],"scope":"after_discount","depth":10,"file":"rates.py","line":6,"col":21,"expr":"1"},"2":{"id":2,"kind":"assignment","label":"DISCOUNT","value":"0.125","parents":[["value",1]],"scope":"\u003cmodule\u003e","depth":10,"file":"rates.py","line":2,"col":1,"expr":"DISCOUNT = 0.125"},"38":{"id":38,"kind":"calculation","label":"price * quantity","value":"36","parents":[["left",36],["right",37]],"scope":"after_discount","formula":"18 * 2","depth":10,"file":"rates.py","line":5,"col":13,"expr":"price * quantity"},"40":{"id":40,"kind":"literal","label":"1","value":"1","parents":[],"scope":"after_discount","depth":10,"file":"rates.py","line":6,"col":21,"expr":"1"},"48":{"id":48,"kind":"calculation","label":"price * quantity","value":"12","parents":[["left",46],["right",47]],"scope":"after_discount","formula":"6 * 2","depth":10,"file":"rates.py","line":5,"col":13,"expr":"price * quantity"},"50":{"id":50,"kind":"literal","label":"1","value":"1","parents":[],"scope":"after_discount","depth":10,"file":"rates.py","line":6,"col":21,"expr":"1"},"26":{"id":26,"kind":"parameter","label":"price","value":"12","parents":[["argument",25]],"scope":"after_discount","depth":11,"file":"rates.py","line":4,"col":1,"expr":"def after_discount(price, quantity):\n    gross = price * quantity\n    return gross * (1 - DISCOUNT)"},"27":{"id":27,"kind":"parameter","label":"quantity","value":"2","parents":[["argument",23]],"scope":"after_discount","depth":11,"file":"rates.py","line":4,"col":1,"expr":"def after_discount(price, quantity):\n    gross = price * quantity\n    return gross * (1 - DISCOUNT)"},"1":{"id":1,"kind":"literal","label":"0.125","value":"0.125","parents":[],"scope":"\u003cmodule\u003e","depth":11,"file":"rates.py","line":2,"col":12,"expr":"0.125"},"36":{"id":36,"kind":"parameter","label":"price","value":"18","parents":[["argument",35]],"scope":"after_discount","depth":11,"file":"rates.py","line":4,"col":1,"expr":"def after_discount(price, quantity):\n    gross = price * quantity\n    return gross * (1 - DISCOUNT)"},"37":{"id":37,"kind":"parameter","label":"quantity","value":"2","parents":[["argument",23]],"scope":"after_discount","depth":11,"file":"rates.py","line":4,"col":1,"expr":"def after_discount(price, quantity):\n    gross = price * quantity\n    return gross * (1 - DISCOUNT)"},"46":{"id":46,"kind":"parameter","label":"price","value":"6","parents":[["argument",45]],"scope":"after_discount","depth":11,"file":"rates.py","line":4,"col":1,"expr":"def after_discount(price, quantity):\n    gross = price * quantity\n    return gross * (1 - DISCOUNT)"},"47":{"id":47,"kind":"parameter","label":"quantity","value":"2","parents":[["argument",23]],"scope":"after_discount","depth":11,"file":"rates.py","line":4,"col":1,"expr":"def after_discount(price, quantity):\n    gross = price * quantity\n    return gross * (1 - DISCOUNT)"},"25":{"id":25,"kind":"iteration","label":"price","value":"12","parents":[["source",11]],"scope":"\u003cmodule\u003e","depth":12,"file":"invoice.py","line":7,"col":32,"expr":"price"},"23":{"id":23,"kind":"assignment","label":"quantity","value":"2","parents":[["value",22]],"scope":"\u003cmodule\u003e","depth":12,"file":"invoice.py","line":6,"col":1,"expr":"quantity = int(sys.argv[1]) if len(sys.argv) \u003e 1 else 2"},"35":{"id":35,"kind":"iteration","label":"price","value":"18","parents":[["source",11]],"scope":"\u003cmodule\u003e","depth":12,"file":"invoice.py","line":7,"col":32,"expr":"price"},"45":{"id":45,"kind":"iteration","label":"price","value":"6","parents":[["source",11]],"scope":"\u003cmodule\u003e","depth":12,"file":"invoice.py","line":7,"col":32,"expr":"price"},"11":{"id":11,"kind":"assignment","label":"prices","value":"[12, 18, 6]","parents":[["value",10]],"scope":"\u003cmodule\u003e","depth":13,"file":"invoice.py","line":5,"col":1,"expr":"prices = [12, 18, 6]"},"22":{"id":22,"kind":"choice","label":"int(sys.argv[1]) if len(sys.argv) \u003e 1 else 2","value":"2","parents":[["condition",16],["true",21]],"scope":"\u003cmodule\u003e","depth":13,"file":"invoice.py","line":6,"col":12,"expr":"int(sys.argv[1]) if len(sys.argv) \u003e 1 else 2"},"10":{"id":10,"kind":"collection","label":"[12, 18, 6]","value":"[12, 18, 6]","parents":[["0",7],["1",8],["2",9]],"scope":"\u003cmodule\u003e","depth":14,"file":"invoice.py","line":5,"col":10,"expr":"[12, 18, 6]"},"16":{"id":16,"kind":"comparison","label":"len(sys.argv) \u003e 1","value":"True","parents":[["left",14],["Gt",15]],"scope":"\u003cmodule\u003e","depth":14,"file":"invoice.py","line":6,"col":32,"expr":"len(sys.argv) \u003e 1"},"21":{"id":21,"kind":"library","label":"int()","value":"2","parents":[["0",20]],"scope":"\u003cmodule\u003e","note":"Call boundary in builtins","depth":14,"file":"invoice.py","line":6,"col":12,"expr":"int(sys.argv[1])"},"7":{"id":7,"kind":"literal","label":"12","value":"12","parents":[],"scope":"\u003cmodule\u003e","depth":15,"file":"invoice.py","line":5,"col":11,"expr":"12"},"8":{"id":8,"kind":"literal","label":"18","value":"18","parents":[],"scope":"\u003cmodule\u003e","depth":15,"file":"invoice.py","line":5,"col":15,"expr":"18"},"9":{"id":9,"kind":"literal","label":"6","value":"6","parents":[],"scope":"\u003cmodule\u003e","depth":15,"file":"invoice.py","line":5,"col":19,"expr":"6"},"14":{"id":14,"kind":"library","label":"len()","value":"2","parents":[["0",13]],"scope":"\u003cmodule\u003e","note":"Call boundary in builtins","depth":15,"file":"invoice.py","line":6,"col":32,"expr":"len(sys.argv)"},"15":{"id":15,"kind":"literal","label":"1","value":"1","parents":[],"scope":"\u003cmodule\u003e","depth":15,"file":"invoice.py","line":6,"col":48,"expr":"1"},"20":{"id":20,"kind":"lookup","label":"sys.argv[1]","value":"'2'","parents":[["container",18],["index",19]],"scope":"\u003cmodule\u003e","depth":15,"file":"invoice.py","line":6,"col":16,"expr":"sys.argv[1]"},"13":{"id":13,"kind":"attribute","label":"sys.argv","value":"['examples/invoice.py', '2']","parents":[["object",6]],"scope":"\u003cmodule\u003e","depth":16,"file":"invoice.py","line":6,"col":36,"expr":"sys.argv"},"18":{"id":18,"kind":"attribute","label":"sys.argv","value":"['examples/invoice.py', '2']","parents":[["object",6]],"scope":"\u003cmodule\u003e","depth":16,"file":"invoice.py","line":6,"col":16,"expr":"sys.argv"},"19":{"id":19,"kind":"literal","label":"1","value":"1","parents":[],"scope":"\u003cmodule\u003e","depth":16,"file":"invoice.py","line":6,"col":25,"expr":"1"},"6":{"id":6,"kind":"import","label":"sys","value":"\u003cmodule sys\u003e","parents":[],"scope":"\u003cmodule\u003e","note":"Imported from sys","depth":17,"file":"invoice.py","line":3,"col":1,"expr":"import sys"}},"modules":[{"name":"__main__","path":"examples/invoice.py","category":"project","status":"Python source","usedBy":[],"calls":0,"version":"","reason":""},{"name":"_math_integer","path":"built-in","category":"interpreter","status":"Native","usedBy":[],"calls":0,"version":"","reason":""},{"name":"builtins","path":"built-in","category":"interpreter","status":"Native","usedBy":[],"calls":3,"version":"","reason":""},{"name":"math","path":"built-in","category":"interpreter","status":"Native","usedBy":["__main__"],"calls":1,"version":"","reason":""},{"name":"math.integer","path":"built-in","category":"interpreter","status":"Native","usedBy":[],"calls":0,"version":"","reason":""},{"name":"rates","path":"examples/rates.py","category":"project","status":"Python source","usedBy":["__main__"],"calls":3,"version":"","reason":""},{"name":"sys","path":"built-in","category":"interpreter","status":"Native","usedBy":["__main__"],"calls":0,"version":"","reason":""}],"mode":"all","observations":68,"exitcode":0,"warnings":[],"clipped":0,"fanout":512,"limit":500000,"eventsReleased":0,"itemsOmittedDuringRun":0,"equations":{"67":"Invoice total 68.04 = round(math.fsum([12 * 2 * (1 - 0.125), 18 * 2 * (1 - 0.125), 6 * 2 * (1 - 0.125)]) * (1 + 0.08), 2)"}}</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), D=JSON.parse($("data").textContent), N=D.nodes;
+const el=(tag,cls="",text=null)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!==null)x.textContent=text;return x};
+const compact=(s,n=90)=>{s=String(s).replace(/\s+/g," ");return s.length>n?s.slice(0,n-1)+"…":s};
+const file=s=>s.split(/[/\\]/).pop(), fmt=x=>x.toLocaleString("en-US");
+const loc=v=>v.file?file(v.file)+"  ·  L"+v.line:"Runtime";
+let root=D.root,chosen=root,view="tree",depth=3,expanded=new Set(),closed=new Set(),reachable=[],parents=new Map(),paths=new Set();
+const limit=900;
+function inputPath(id){
+ const work=[id],seen=new Set();
+ for(let i=0;i<work.length&&i<1500;i++){
+   const v=N[work[i]];
+   if(seen.has(v.id))continue;seen.add(v.id);
+   if(v.kind==="input"&&/(open|read_text|read_bytes|read_csv|loadtxt|load)\(\)$/.test(v.label)){
+     const p=v.parents.find(([k])=>["receiver","0","file","path"].includes(k));
+     if(p){
+       const item=N[p[1]].value;
+       if(item.length<300&&!item.startsWith("<")&&!/[\r\n]/.test(item))return item.replace(/^['"]|['"]$/g,"")
+     }
+   }
+   for(const [k,j] of v.parents)if(k!=="index"&&!k.startsWith("when "))work.push(j)
+ }
+ return ""
+}
+function asText(id){
+ const stack=[[id,0,"result"]],seen=new Set(),out=["ValueTracer  "+D.script,"Output  "+N[id].value,...D.warnings,""];
+ while(stack.length){
+   const [j,d,role]=stack.pop(),n=N[j],pad="  ".repeat(Math.min(40,d)),prefix=pad+"["+d+"] "+role+"  ";
+   if(seen.has(j)){out.push(prefix+"-> #"+j+"  "+n.value);continue}
+   seen.add(j);
+   const location=n.file?"  ("+n.file+":"+n.line+")":"";
+   out.push(prefix+n.label+" = "+n.value+"  #"+j+"  "+n.kind+location);
+   if(n.expr&&n.expr!==n.label)out.push(pad+"    "+n.expr.replace(/\s+/g," "));
+   if(n.formula)out.push(pad+"    "+n.formula+" = "+n.value);
+   if(n.note)out.push(pad+"    "+n.note);
+   for(let t=n.parents.length-1;t>=0;t--){const [label,k]=n.parents[t];stack.push([k,d+1,label])}
+ }
+ return out.join("\n");
+}
+let noticeTimer;
+async function copyText(text,what){
+ const notice=$("copyNotice");
+ let ok=false;
+ try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);ok=true}}catch{}
+ if(!ok){
+   const node=document.createElement("textarea"),prior=document.activeElement;
+   node.value=text;node.readOnly=true;node.style.cssText="position:fixed;left:0;top:0;opacity:0;width:1px;height:1px";
+   document.body.append(node);node.focus();node.select();
+   try{ok=document.execCommand("copy")}catch{}
+   node.remove();if(prior)prior.focus({preventScroll:true})
+ }
+ clearTimeout(noticeTimer);
+ if(!ok){
+   notice.hidden=true;$("copyText").value=text;$("copyManual").showModal();$("copyText").focus();$("copyText").select();return
+ }
+ notice.textContent=what+" copied";notice.hidden=false;noticeTimer=setTimeout(()=>notice.hidden=true,2200);
+}
+$("copyEquations").onclick=()=>copyText(D.equations[root],"Equation");
+$("copyTrace").onclick=()=>copyText(asText(root),"Trace");
+$("copyClose").onclick=()=>$("copyManual").close();
+function selectRoot(id){
+ root=Number(id);chosen=root;expanded.clear();closed.clear();depth=3;paths.clear();$("search").value="";
+ const n=N[root];$("root").textContent=n.value;$("equation").textContent=D.equations[root];$("equation").scrollLeft=0;
+ $("sink").textContent=n.kind==="output"?"Standard output":n.kind==="file"?"File output":n.kind==="unavailable"?"No output":"Last expression or assignment";
+ reachable=[root];parents=new Map([[root,null]]);
+ for(let j=0;j<reachable.length;j++){
+   const v=N[reachable[j]];for(const [role,p] of v.parents)if(!parents.has(p)){parents.set(p,v.id);reachable.push(p)}
+ }
+ const literals=reachable.filter(x=>N[x].kind==="literal").length;
+ $("stats").textContent=fmt(reachable.length)+" linked events  ·  "+fmt(literals)+" literals  ·  "+loc(n);
+ paint()
+}
+function inspect(i){
+ chosen=i;const v=N[i],c=$("inspector");c.replaceChildren();
+ const head=el("div","row");head.append(el("span","kind "+v.kind,v.kind),el("span","edge","Event #"+i));c.append(head);
+ c.append(el("div","exact",v.value),el("h2","",compact(v.label,135)));
+ const buttons=el("div","actions"),valueButton=el("button","","Copy value"),branchButton=el("button","","Copy branch");
+ valueButton.id="copyValue";branchButton.id="copyBranch";
+ valueButton.onclick=()=>copyText(v.value,"Value");branchButton.onclick=()=>copyText(asText(i),"Branch");
+ buttons.append(valueButton,branchButton);c.append(buttons);
+ if(v.formula)c.append(el("h3","","Substituted values"),el("pre","",v.formula+" = "+v.value));
+ if(v.expr)c.append(el("h3","","Python source"),el("pre","",v.expr));
+ if(v.file)c.append(el("p","sub",v.file+"  ·  line "+v.line+"  ·  column "+v.col),el("p","sub",v.scope));
+ if(v.note)c.append(el("p","sub",v.note));
+ if(v.kind==="lookup"&&!v.parents.some(([k])=>k==="selected value")){
+   const source=inputPath(i);if(source)c.append(el("h3","","Upstream file"),el("pre","",source))
+ }
+ if(v.kind==="literal")c.append(el("p","sub","This literal appears directly in the Python source."));
+ if(v.parents.length){
+   c.append(el("h3","","Direct inputs ("+v.parents.length+")"));
+   for(const [role,id] of v.parents){
+     const b=el("button","inputrow");b.append(el("span","",role),el("b","",compact(N[id].value,74)));
+     b.onclick=()=>reveal(id);c.append(b)
+   }
+ }
+ if(parents.get(i)){const up=el("button","inputrow","↑ Used by "+compact(N[parents.get(i)].label,50));up.onclick=()=>reveal(parents.get(i));c.append(up)}
+ document.querySelectorAll(".nrow").forEach(q=>q.classList.toggle("selected",Number(q.dataset.id)===i));
+}
+function reveal(id){
+ view="tree";$("layout").value="all";$("search").value="";chosen=id;depth=0;expanded.clear();closed.clear();
+ paths.clear();for(let a=parents.get(id);a;a=parents.get(a)){expanded.add(a);paths.add(a)}
+ paint();const q=$("tree").querySelector('[data-id="'+id+'"]');if(q)q.scrollIntoView({block:"nearest",inline:"nearest"})
+}
+function squash(i){
+ if($("layout").value!=="math")return i;
+ while(["return","parameter","assignment","call","format","binding"].includes(N[i].kind)&&N[i].parents.length===1){
+   const j=N[i].parents[0][1];if(j>=i)break;i=j
+ }return i
+}
+function entry(id,level,role,branch,open,can){
+ const v=N[id],block=el("div"),row=el("div","nrow"+(chosen===id?" selected":""));row.dataset.id=id;
+ const toggle=el("button","exp",can?(open?"▾":"▸"):"·");
+ toggle.disabled=!can;toggle.setAttribute("aria-label",open?"Collapse inputs":"Expand inputs");
+ if(can)toggle.setAttribute("aria-expanded",String(open));
+ toggle.onclick=()=>{if(open){expanded.delete(id);closed.add(id)}else{expanded.add(id);closed.delete(id)}paint(true)};
+ const body=el("button","node");body.onclick=()=>{if(!branch)reveal(id);else inspect(id)};
+ const h=el("div","headline");h.append(el("span","expr",compact(v.label)),el("span","value",compact(v.value,75)));body.append(h);
+ if(v.formula)body.append(el("div","num",compact(v.formula,108)));
+ const meta=el("div","detail");meta.append(el("span","kind "+v.kind,v.kind),el("span","edge",branch?"Depth "+level+"  ·  "+role:role),el("span","sub",loc(v)));body.append(meta);
+ row.append(toggle,body);block.append(row);return block
+}
+function renderTree(){
+ const container=$("tree");container.replaceChildren();
+ let count=0;
+ const work=[[root,0,"output",container]];
+ while(work.length&&count<limit){
+   const [i,d,role,parent]=work.pop();const v=N[i];const open=(!closed.has(i)&&d<depth)||expanded.has(i);
+   const children=v.parents;const node=entry(i,d,role,true,open,children.length>0);
+   parent.append(node);count++;
+   if(open&&children.length&&d<130){
+     const holder=el("div","children");node.append(holder);
+     for(let t=children.length-1;t>=0;t--){const [k,j]=children[t];work.push([squash(j),d+1,k,holder])}
+   }
+ }
+ if(work.length)container.append(el("p","quiet","Showing the first "+limit+" rows. Collapse a branch or search the trace to narrow the view."));
+ $("less").disabled=depth===0;$("more").disabled=depth>=130;
+}
+function matches(){
+ const container=$("tree");container.replaceChildren();const query=$("search").value.trim().toLowerCase();
+ const found=reachable.filter(i=>{
+   const n=N[i];if(view==="inputs"&&!["input","literal","external","limit"].includes(n.kind)&&n.parents.length)return false;
+   return !query||[n.value,n.expr,n.label,n.kind,n.file,n.formula,"#"+n.id].join(" ").toLowerCase().includes(query)
+ });
+ container.append(el("div","quiet",fmt(found.length)+" linked events. Select a row to see its path from the output."));
+ for(const id of found.slice(0,limit))container.append(entry(id,0,"#"+id,false,false,false));
+}
+function modules(){
+ const q=$("moduleSearch").value.toLowerCase(),body=$("modules");body.replaceChildren();
+ const list=D.modules.filter(x=>[x.name,x.status,x.category,x.path,...x.usedBy].join(" ").toLowerCase().includes(q));
+ $("modCount").textContent=fmt(list.length)+" of "+fmt(D.modules.length)+" modules";
+ for(const m of list){
+   const row=el("tr"),a=el("td"),b=el("td"),c=el("td"),d=el("td");
+   a.append(el("code","",m.name),el("div","sub",m.category+" "+m.version));
+   b.append(el("span","tag"+(m.status==="Python source"?"":" amber"),m.status));if(m.reason)b.append(el("p","sub",m.reason));
+   c.textContent=m.usedBy.join(", ")||"Runtime";d.append(el("code","small",m.path||"Interpreter"));row.append(a,b,c,d);body.append(row)
+ }
+}
+function paint(keep=false){
+ const y=$("tree").scrollTop,x=$("tree").scrollLeft;
+ document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.page===view)));
+ $("explorer").hidden=view==="modules";$("modulePanel").hidden=view!=="modules";
+ if(view==="modules"){modules();return}
+ const list=view==="inputs"||$("search").value.trim()!=="";
+ for(const k of ["less","more","layout"])$(k).hidden=list;
+ if(list)matches();else renderTree();
+ if(keep){$("tree").scrollTop=y;$("tree").scrollLeft=x}
+ inspect(chosen)
+}
+$("file").textContent=file(D.script);$("file").title=D.script;
+document.title=file(D.script)+" · ValueTracer";
+$("python").textContent="Python "+D.python;
+$("coverage").textContent=fmt(D.modules.filter(x=>x.status==="Python source").length)+" source modules traced  ·  "+fmt(D.modules.length)+" modules observed";
+for(const line of D.warnings)$("warnings").append(el("p","note",line));
+for(const i of D.roots){const o=el("option","",compact(N[i].value,52)+"  ·  "+loc(N[i]));o.value=String(i);$("history").append(o)}
+$("historyBox").hidden=D.roots.length<=1;
+$("history").onchange=e=>selectRoot(e.target.value);
+$("search").oninput=()=>paint();$("moduleSearch").oninput=modules;
+$("less").onclick=()=>{depth=Math.max(0,depth-1);expanded.clear();closed.clear();paint(true)};
+$("more").onclick=()=>{depth++;expanded.clear();closed.clear();paint(true)};
+$("layout").onchange=()=>{expanded.clear();closed.clear();paint()};
+$("reset").onclick=()=>{view="tree";$("layout").value="math";selectRoot(root)};
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{view=b.dataset.page;$("search").value="";paint()});
+selectRoot(root)
+</script></body></html>
+
