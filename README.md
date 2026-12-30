@@ -1,6 +1,6 @@
 # ValueTracer
 
-I built ValueTracer as an experimental, dependency-free Python value-provenance tool. My goal is to run a trusted Python calculation and inspect the observed dependencies behind its output in a self-contained offline HTML report.
+A correct-looking number can hide a surprising chain of calculations. With ValueTracer, I wanted a dependency-free way to run a trusted Python calculation and inspect the observed dependencies behind its output in a self-contained offline HTML report.
 
 ## Try the synthetic invoice example
 
