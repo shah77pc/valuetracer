@@ -12,6 +12,8 @@ python trace_value.py --scope project --out demo-output examples/invoice.py 2
 
 Open `demo-output/index.html` in a browser. I included a sanitized output from the archived synthetic invoice example in `demo/invoice-report.html`; it records a total of 68.04. I use no live customer information. I included the actual [invoice demo screenshot](demo/invoice-demo.png), captured by rendering the archived report in an isolated browser.
 
+![ValueTracer's synthetic invoice report, showing the calculation and its observed dependencies](demo/invoice-demo.png)
+
 I designed the report to support output history, individual values and branches, upstream inputs, and library inventory. My report exports a one-line arithmetic representation, a textual trace and a JSON dependency graph. I open it at the most recent nonblank stdout write. My tracer retains original stdout and writes its summary to stderr.
 
 ## Tests and portable build
