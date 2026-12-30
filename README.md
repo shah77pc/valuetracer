@@ -26,7 +26,11 @@ python build.py
 python ValueTracer.pyz --scope project --out demo-output examples/invoice.py 2
 ```
 
-Run these commands from the repository root. The build uses the Python standard library and writes `ValueTracer.pyz` beside `build.py`; the generated archive is not committed. The test suite contains 25 test methods in `tests/test_trace.py` by source inspection, not a fresh passing-test count. I supplied tests covering synthetic calculations, imports, mutation and branching, generators, exceptions, async code, and output/report handling. My archived version identifies itself as 1.0.0. Its captured example used Python 3.15.2; this package review did not independently execute the tests or verify compatibility with other Python releases.
+Run these commands from the repository root. The build uses the Python standard library and writes `ValueTracer.pyz` beside `build.py`; the generated archive is not committed. I supplied tests covering synthetic calculations, imports, mutation and branching, generators, exceptions, async code, and output/report handling.
+
+On December 30, 2026, I validated the current source on Windows with Python 3.12.13: all 25 unittest cases passed. I also ran the synthetic invoice directly, through `trace_value.py`, and through the newly built `ValueTracer.pyz`. All three printed `Invoice total 68.04`; both traced runs generated the four expected report files and recorded 58 linked events with identical equations. These are synthetic fixture checks, not performance benchmarks.
+
+My archived version identifies itself as 1.0.0, and its captured example used Python 3.15.2. The fresh validation establishes the tested behavior on Python 3.12.13; I have not established a minimum supported Python version or rerun the full suite on other versions.
 
 ## Safety and implementation limits
 
