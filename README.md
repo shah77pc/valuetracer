@@ -4,13 +4,15 @@ A correct-looking number can hide a surprising chain of calculations. With Value
 
 ## Try the synthetic invoice example
 
-From the project directory, using your Python interpreter:
+From the cloned repository root, use the same Python interpreter and installed dependencies as the trusted target script. ValueTracer itself is dependency-free:
 
 ```sh
 python trace_value.py --scope project --out demo-output examples/invoice.py 2
 ```
 
-Open `demo-output/index.html` in a browser. I included a sanitized output from the archived synthetic invoice example in `demo/invoice-report.html`; it records a total of 68.04. I use no live customer information. I included the actual [invoice demo screenshot](demo/invoice-demo.png), captured by rendering the archived report in an isolated browser.
+The synthetic invoice script should print `Invoice total 68.04` to standard output (12.5% discount, quantity 2, and 8% tax). Open `demo-output/index.html` in a local browser. My report writer also creates `demo-output/equation.txt`, `demo-output/trace.txt`, and `demo-output/trace.json`. Review generated reports before sharing because they can contain code and runtime values.
+
+I included a sanitized archived report at `demo/invoice-report.html` and captured the actual [invoice demo screenshot](demo/invoice-demo.png) from it in an isolated browser. This is a synthetic example, not a live customer report or a performance benchmark.
 
 ![ValueTracer's synthetic invoice report, showing the calculation and its observed dependencies](demo/invoice-demo.png)
 
@@ -24,7 +26,7 @@ python build.py
 python ValueTracer.pyz --scope project --out demo-output examples/invoice.py 2
 ```
 
-I supplied tests covering synthetic calculations, imports, mutation and branching, generators, exceptions, async code, and output/report handling. My archived version identifies itself as 1.0.0. Its captured example used Python 3.15.2; this package review did not independently execute the tests or verify compatibility with other Python releases.
+Run these commands from the repository root. The build uses the Python standard library and writes `ValueTracer.pyz` beside `build.py`; the generated archive is not committed. The test suite contains 25 test methods in `tests/test_trace.py` by source inspection, not a fresh passing-test count. I supplied tests covering synthetic calculations, imports, mutation and branching, generators, exceptions, async code, and output/report handling. My archived version identifies itself as 1.0.0. Its captured example used Python 3.15.2; this package review did not independently execute the tests or verify compatibility with other Python releases.
 
 ## Safety and implementation limits
 
